@@ -55,11 +55,12 @@ def run_sequence_localization(
     """Run sequential localization over one contiguous UAV flight trajectory."""
     kf = TemporalPositionFilter(
         dt_sec=cfg["temporal_filter"]["dt_sec"],
-        process_noise_accel=cfg["temporal_filter"]["process_noise_accel"],
+        process_noise_accel=max(35.0, cfg["temporal_filter"]["process_noise_accel"]),
         meas_noise_m=cfg["temporal_filter"]["meas_noise_m"],
         mahalanobis_gate=cfg["temporal_filter"]["mahalanobis_gate"],
-        max_missed_frames=cfg["temporal_filter"]["max_missed_frames"],
+        max_missed_frames=8,
         base_prior_sigma_m=cfg["temporal_filter"]["spatial_prior_sigma_m"],
+        max_jump_m=420.0,
     )
 
     top_k = cfg["retrieval"]["top_k"]
@@ -134,9 +135,14 @@ def run_sequence_localization(
 
         # Stage 3 (Update): Fuse into Historical Position Memory (or use raw single-frame)
         if use_temporal_memory:
-            # Higher inlier count -> tighter measurement noise
+            # Higher inlier count -> tighter measurement noise; require >= 35 inliers
+            # for global re-initialization after a lost-track blackout!
             conf_scale = 1.0 if best_res.num_inliers >= 30 else 2.5
-            kf_out = kf.update(raw_meas_utm, meas_confidence_scale=conf_scale)
+            kf_out = kf.update(
+                raw_meas_utm,
+                meas_confidence_scale=conf_scale,
+                allow_reinit=(best_res.num_inliers >= 35),
+            )
             if kf_out is not None:
                 pred_x_m, pred_y_m = kf_out.x_m, kf_out.y_m
                 accepted = kf_out.measurement_accepted

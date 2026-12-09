@@ -308,9 +308,9 @@ class LocalizationEngine:
             process_noise_accel=max(35.0, tf["process_noise_accel"]),
             meas_noise_m=tf["meas_noise_m"],
             mahalanobis_gate=tf["mahalanobis_gate"],
-            max_missed_frames=5,
+            max_missed_frames=8,
             base_prior_sigma_m=tf["spatial_prior_sigma_m"],
-            max_jump_m=480.0,
+            max_jump_m=420.0,
         )
 
     def reset_history(self) -> None:
@@ -492,7 +492,13 @@ class LocalizationEngine:
 
         if use_kalman:
             conf_scale = 1.0 if best_res.num_inliers >= 30 else 2.5
-            kf_out = self.kf.update(raw_meas_utm, meas_confidence_scale=conf_scale)
+            # Require a rock-solid visual lock (>= 35 inliers) before allowing global
+            # re-initialization after a lost-track period over forest/water!
+            kf_out = self.kf.update(
+                raw_meas_utm,
+                meas_confidence_scale=conf_scale,
+                allow_reinit=(best_res.num_inliers >= 35),
+            )
             if kf_out is not None:
                 pred_x_m, pred_y_m = kf_out.x_m, kf_out.y_m
                 kf_status = "Match + Kalman Accepted" if kf_out.measurement_accepted else "Outlier Rejected (Kalman Coast)"
@@ -570,7 +576,7 @@ class LocalizationEngine:
             "estimated_rot_deg": round(best_res.estimated_rot_deg, 1) if best_res.estimated_rot_deg is not None else None,
             "top_candidates": [
                 {"tile_id": tid, "score": round(score, 4), "visual_sim": round(vsim, 4)}
-                for tid, score, vsim in candidates
+                for tid, score, vsim in candidates[:5]
             ],
             "match_overlay_b64": match_overlay_b64,
             "uav_preview_b64": _encode_rgb_b64(uav_rgb, quality=84),

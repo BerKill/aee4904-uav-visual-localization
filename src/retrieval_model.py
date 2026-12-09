@@ -315,7 +315,23 @@ class SatelliteTileIndex:
         k = min(top_k, len(self.tile_ids))
         top_idx = np.argpartition(-scores, k - 1)[:k]
         top_idx = top_idx[np.argsort(-scores[top_idx])]
+        selected = [int(i) for i in top_idx]
+
+        # Local-tile guarantee: when Kalman prior is active, ALWAYS include the
+        # 3 physically closest satellite tiles to `prior_utm` so heavy blur or
+        # low-texture forest/water can never knock the true tile out of Stage 2!
+        if prior_utm is not None:
+            px, py = prior_utm
+            dist_sq = (self.centers_utm[:, 0] - px) ** 2 + (self.centers_utm[:, 1] - py) ** 2
+            n_near = min(3, len(self.tile_ids))
+            near_idx = np.argpartition(dist_sq, n_near - 1)[:n_near]
+            near_idx = near_idx[np.argsort(dist_sq[near_idx])]
+            for ni in near_idx:
+                ni = int(ni)
+                if ni not in selected:
+                    selected.append(ni)
+
         return [
-            (self.tile_ids[int(i)], float(scores[i]), float(visual_sims[i]))
-            for i in top_idx
+            (self.tile_ids[i], float(scores[i]), float(visual_sims[i]))
+            for i in selected
         ]

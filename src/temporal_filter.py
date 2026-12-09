@@ -163,21 +163,40 @@ class TemporalPositionFilter:
         self,
         meas_utm: Optional[Tuple[float, float]],
         meas_confidence_scale: float = 1.0,
+        allow_reinit: bool = True,
     ) -> Optional[FilterOutput]:
         """
         Fuse a new visual position measurement (x_m, y_m) into the filter.
 
         - If `meas_utm` is None (matching failed), we coast on the motion model.
-        - If `meas_utm` fails the Mahalanobis outlier gate (impossible jump),
+        - If `meas_utm` fails the physical jump guard or Mahalanobis outlier gate,
           we reject it and coast — protecting the trajectory from false matches.
-        - If the filter was uninitialized or lost, any valid measurement
-          re-initializes the tracker immediately.
+        - If the filter was lost (missed_frames >= max_missed_frames), only a
+          high-confidence visual lock (`allow_reinit=True`) is allowed to re-initialize
+          the tracker, preventing weak false matches over forest/water from hijacking
+          the trajectory!
         """
         relocalized = False
 
         # Case A: Filter not yet initialized (or lost track and re-acquiring)
         if not self.initialized or self.missed_frames >= self.max_missed_frames:
-            if meas_utm is None:
+            if meas_utm is None or (self.initialized and not allow_reinit):
+                # If already initialized (lost track) and new match is weak, keep coasting
+                # instead of jumping to a weak false match!
+                if self.initialized and self.state is not None:
+                    self.state[2] *= 0.80
+                    self.state[3] *= 0.80
+                    pos_std = float(np.sqrt(0.5 * (self.P[0, 0] + self.P[1, 1])))
+                    return FilterOutput(
+                        x_m=float(self.state[0]),
+                        y_m=float(self.state[1]),
+                        vx_mps=float(self.state[2]),
+                        vy_mps=float(self.state[3]),
+                        pos_std_m=pos_std,
+                        measurement_accepted=False,
+                        used_prior=True,
+                        relocalized=False,
+                    )
                 return None
             relocalized = self.initialized  # True if recovering from lost track
             self.state = np.array([meas_utm[0], meas_utm[1], 0.0, 0.0], dtype=np.float64)

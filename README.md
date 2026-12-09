@@ -37,19 +37,19 @@ flowchart LR
 | **Multi-Region** (9 regions, 5,795 tiles) | 7.3% / 20.4% | **21.1% / 48.1%** | `1,013.8 m → 390.8 m` |
 
 ### End-to-End 11-Region Benchmark (`*` = 100% Unseen Region During Training)
-| Region | Terrain | SIFT (KF) Med | LightGlue Single-Frame (Med / P90) | **LightGlue + Bayesian KF (Med / P90)** | `< 25 m` Acc |
+| Region | Terrain | SIFT (Single) Med | LightGlue Single-Frame (Med / P90) | **LightGlue + Bayesian KF (Med / P90)** | `< 25 m` Acc |
 |---|---|---:|---:|---:|---:|
-| **01** Changjiang-20 | River / Urban | 230.3 m | 36.2 m / 1,797 m | **43.4 m** / 1,908 m | 36.7% |
-| **02** Changjiang-23 | Open Water / Rural | 1,368.9 m | 1,335 m / 2,239 m | 1,512 m / 2,286 m | 1.7% |
-| **03** Taizhou-1 | City / Farms / River | 52.4 m | 28.8 m / 1,544 m | **19.6 m / 39.1 m** *(39.5× lower P90)* | **71.7%** |
-| **04** Taizhou-6 | Towns / Fields | 101.4 m | 40.7 m / 4,442 m | **31.6 m / 80.8 m** *(55× lower P90)* | 36.7% |
-| **05** Yunnan | Mountains / Rural | 516.9 m | 485.6 m / 945 m | **293.4 m** / 1,129 m | 18.3% |
-| **06 Zhuxi\*** | **100% Unseen City** | 652.8 m | 550.2 m / 1,594 m | **21.2 m / 667.9 m** *(26× lower Med)* | **55.0%** |
-| **07 Donghuayuan\*** | **100% Unseen Strip** | 73.2 m | 5.5 m / 280 m | **5.7 m / 227.8 m** | **66.7%** |
-| **08** Huzhou-3A | Mixed Urban / Water | 1,107.3 m | 525.1 m / 4,091 m | **46.8 m** / 1,895 m *(11× lower Med)* | 28.3% |
-| **09** Huzhou-3B | Large 1,225-Tile Map | 1,472.8 m | 1,456 m / 2,233 m | 1,491 m / 2,244 m | 0.0% |
-| **10** Huailai | Low-Texture Farmland | 751.0 m | 751.0 m / 1,052 m | 771.7 m / 1,054 m | 0.0% |
-| **11** Shandan | Desert / Plateau | 95.4 m | 56.4 m / 1,087 m | **40.7 m / 416.2 m** | 23.3% |
+| **01** Changjiang-20 | River / Urban | 445.7 m | 36.2 m / 1,797 m | **28.8 m / 303.0 m** *(5.9× lower P90)* | **46.7%** |
+| **02** Changjiang-23 | Open Water / Rural | 1,368.9 m | 1,335 m / 2,239 m | 1,772 m / 2,665 m | 0.0% |
+| **03** Taizhou-1 | City / Farms / River | 235.8 m | 28.8 m / 1,544 m | **19.1 m / 38.2 m** *(40.4× lower P90)* | **71.7%** |
+| **04** Taizhou-6 | Towns / Fields | 206.7 m | 40.7 m / 4,442 m | **31.5 m / 78.0 m** *(57× lower P90)* | **38.3%** |
+| **05** Yunnan | Mountains / Rural | 516.9 m | 485.6 m / 945 m | 508.3 m / 1,224 m | 21.7% |
+| **06 Zhuxi\*** | **100% Unseen City** | 753.4 m | 550.2 m / 1,594 m | **20.6 m / 667.9 m** *(26.7× lower Med)* | **60.0%** |
+| **07 Donghuayuan\*** | **100% Unseen Strip** | 73.2 m | 5.5 m / 280 m | **5.7 m / 241.7 m** | **66.7%** |
+| **08** Huzhou-3A | Mixed Urban / Water | 1,107.3 m | 525.1 m / 4,091 m | **56.8 m / 1,473 m** *(9.2× lower Med)* | 28.3% |
+| **09** Huzhou-3B | Large 1,225-Tile Map | 1,472.8 m | 1,456 m / 2,233 m | 2,112 m / 3,701 m | 0.0% |
+| **10** Huailai | Low-Texture Farmland | 751.0 m | 751.0 m / 1,052 m | **735.2 m / 1,009 m** | 0.0% |
+| **11** Shandan | Desert / Plateau | 252.7 m | 56.4 m / 1,087 m | **49.3 m / 673.7 m** *(100% match)* | 18.3% |
 
 ![11-Region Median Error Comparison](docs/figures/01_all11_median_error.png)
 ![Bayesian Kalman P90 Spike Reduction](docs/figures/02_bayesian_kf_p90_reduction.png)

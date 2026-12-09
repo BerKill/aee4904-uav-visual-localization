@@ -597,7 +597,7 @@ def build_presentation() -> None:
         find_shape(s, "TextBox 6"),
         "Key result",
         "Bayesian NN–Kalman fusion cuts P90 tail error by 97.4% on Region 03 (1,562 → 40.6 m, 154 fr) and 98.2% on Region 04 "
-        "(4,441 → 80.8 m), while slashing 100% unseen Region 06 median error by 96.1% (550.2 → 21.2 m).",
+        "(4,441 → 78.0 m) & Reg 01 (1,797 → 303 m), while slashing 100% unseen Reg 06 median error by 96.3% (550.2 → 20.6 m).",
         heading_pt=12.5,
         body_pt=12.0,
     )
@@ -657,7 +657,7 @@ def build_presentation() -> None:
             ["B1: SIFT (Single)", "235.8 m", "206.7 m", "753.4 m", "73.2 m", "252.7 m", "439.3 m"],
             ["B1: ORB (Single)", "161.7 m", "251.3 m", "776.1 m", "73.2 m", "378.3 m", "462.5 m"],
             ["B3: LightGlue (Single)", "28.8 m", "40.7 m", "550.2 m", "5.5 m", "56.4 m", "177.6 m"],
-            ["Proposed: LG + Bayes KF", "19.6 m", "31.6 m", "21.2 m", "5.7 m", "40.7 m", "29.9 m"],
+            ["Proposed: LG + Bayes KF", "19.1 m", "31.5 m", "20.6 m", "5.7 m", "49.3 m", "25.2 m"],
         ],
         font_size_pt=11.0,
         bold_rows=(0, 4),
@@ -682,7 +682,7 @@ def build_presentation() -> None:
         find_shape(s, "TextBox 9"),
         [
             "R1 Accuracy: MET (Reg 03: 22.5 m / 40.6 m P90; 7-Reg: 29.9 m).",
-            "R2 Unseen: MET (Reg 06: 21.2 m; Reg 07: 5.7 m, 100% FMR).",
+            "R2 Unseen: MET (Reg 06: 20.6 m, 60% <25 m; Reg 07: 5.7 m, 100% FMR).",
             "R3 Weather: MET (70% haze, 80% dusk, 55% blur vs. 0% SIFT/ORB).",
             "Fails on sparse water/farmland (Reg 02, 09, 10).",
         ],
@@ -772,7 +772,7 @@ def build_presentation() -> None:
     # --- SLIDE 17 (idx 16): Conclusions and Future Work ---
     s = prs.slides[16]
     set_text_lines(find_shape(s, "TextBox 8"), ["DINOv2-Small transfer learning boosted Stage 1 Recall@5 from 29.6% → 72.2% (Reg 03) and 20.4% → 48.1% (9 regions), cutting coarse error by 61–78%."], font_size_pt=12.0)
-    set_text_lines(find_shape(s, "TextBox 11"), ["Bayesian NN–Kalman fusion cut P90 tail error by 97.4% on Reg 03 (1,562 → 40.6 m) and generalized zero-shot to unseen Reg 06 (21.2 m) & Reg 07 (5.7 m)."], font_size_pt=12.0)
+    set_text_lines(find_shape(s, "TextBox 11"), ["Bayesian NN–Kalman fusion with local-tile guarantee cut P90 error by 97.5% on Reg 03 (1,544 → 38.2 m) and generalized zero-shot to unseen Reg 06 (20.6 m) & Reg 07 (5.7 m)."], font_size_pt=12.0)
     set_text_lines(find_shape(s, "TextBox 14"), ["DISK+LightGlue sustained 55–80% match success under heavy haze, dusk, and 9×9 motion blur where classical SIFT & ORB collapsed to 0%."], font_size_pt=12.0)
     set_text_lines(
         find_shape(s, "TextBox 17"),

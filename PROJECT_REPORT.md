@@ -22,7 +22,7 @@ To solve this, we designed, implemented, and experimentally validated a **3-Stag
 **Key Verified Results (Real `UAV-VisLoc` Imagery):**
 - **Stage 1 Transfer Learning:** On Region 03, fine-tuning increased Recall@5 from **29.6% → 72.2%** (+42.6 percentage points) and cut coarse median error from **881.9 m → 194.6 m** (−77.9%). Across 9 training regions, Recall@5 improved from **20.4% → 48.1%** (2.36×) and coarse median error dropped from **1,013.8 m → 390.8 m**.
 - **Region 03 Full Test Trajectory (154 real frames):** Our full system (`DISK+LightGlue + Bayesian KF`) achieved **22.5 m median error**, **40.6 m P90 error** (a **97.4% reduction** vs. 1,562.3 m single-frame LightGlue and 2,500.5 m SIFT), **94.8% accuracy under 50 m**, and **96.1% fine match rate**.
-- **Zero-Shot Geographic Generalization (100% Unseen Regions 06 & 07):** On completely held-out Region 06 (Zhuxi), Bayesian KF fusion reduced median error from **550.2 m → 21.2 m** (−96.1%, vs. 753.4 m SIFT and 776.1 m ORB). On held-out Region 07 (Donghuayuan), our pipeline achieved **5.7 m median error** and **100.0% fine match rate** (vs. 73.2 m and 0% fine match rate for SIFT/ORB).
+- **Zero-Shot Geographic Generalization (100% Unseen Regions 06 & 07):** On completely held-out Region 06 (Zhuxi), Bayesian KF fusion with local-tile guarantee and high-confidence re-lock reduced median error from **550.2 m → 20.6 m** (−96.3%, `<25 m` accuracy `60.0%`, fine match rate `75.0%`, vs. 753.4 m SIFT and 776.1 m ORB). On held-out Region 07 (Donghuayuan), our pipeline achieved **5.7 m median error** and **100.0% fine match rate** (vs. 73.2 m and 0% fine match rate for SIFT/ORB).
 - **Adverse-Condition Stress Tests:** Under heavy haze ($\alpha = 0.50$), dusk low-light ($0.6\times$ brightness), and $9\times 9$ motion blur, classical **SIFT and ORB collapsed to 0% success**, whereas **DISK+LightGlue sustained 70%, 80%, and 55% success** at **22.1–31.1 m** median error.
 
 ---
@@ -187,19 +187,19 @@ All experiments were conducted on the real-world **`UAV-VisLoc`** dataset [1] co
 
 | Region | Terrain Type | Frames | SIFT-SF Med (m) | ORB-SF Med (m) | LG-SF Med (m) | LG-SF P90 (m) | **LG+BKF Med (m)** | **LG+BKF P90 (m)** | LG+BKF FMR (%) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **01** | River / Urban | 60 | 445.7 | 489.5 | **36.2** | 1,797.3 | 43.4 | 1,907.8 | 61.7% |
-| **02** | Water / Rural *(sparse)* | 60 | 1,368.9 | 1,368.9 | **1,335.0** | 2,239.3 | 1,511.6 | 2,285.6 | 28.3% |
-| **03** | City / Farms / River | 60 | 235.8 | 161.7 | 28.8 | 1,544.4 | **19.6** | **39.1** | 90.0% |
-| **04** | Towns / Fields | 60 | 206.7 | 251.3 | 40.7 | 4,441.5 | **31.6** | **80.8** | 98.3% |
-| **05** | Mountains / Rural (2.3 km) | 60 | 516.9 | 516.9 | 485.6 | 945.3 | **293.4** | 1,128.5 | 31.7% |
-| **06\*** | **Zhuxi (100% UNSEEN)** | 60 | 753.4 | 776.1 | 550.2 | 1,593.6 | **21.2** | **667.9** | 68.3% |
-| **07\*** | **Donghuayuan (100% UNSEEN)** | 6 | 73.2 | 73.2 | **5.5** | 280.3 | **5.7** | **227.8** | 100.0% |
-| **08** | Huzhou-3A (Urban / Water) | 60 | 1,107.3 | 1,107.3 | 525.1 | 4,090.9 | **46.8** | **1,895.3** | 53.3% |
-| **09** | Huzhou-3B *(sparse/large)* | 60 | 1,472.8 | 1,472.8 | **1,456.0** | 2,232.5 | 1,491.1 | 2,243.6 | 60.0% |
-| **10** | Huailai *(flat farmland)* | 29 | 751.0 | 751.0 | 751.0 | 1,051.9 | 771.7 | 1,054.3 | 13.8% |
-| **11** | Shandan (Desert, 2.0–2.6 km) | 60 | 252.7 | 378.3 | 56.4 | 1,086.9 | **40.7** | **416.2** | 96.7% |
-| **Avg (7 Rich)** | **Regions 01,03,04,06,07,08,11** | **366** | 439.3 | 462.5 | 177.6 | 2,119.3 | **29.9** | **747.8** | **81.2%** |
-| **Avg (All 11)** | **All 11 Regions** | **575** | 653.1 | 667.9 | 479.1 | 1,936.7 | **388.8** | **1,086.1** | **63.8%** |
+| **01** | River / Urban | 60 | 445.7 | 489.5 | 36.2 | 1,797.3 | **28.8** | **303.0** | 66.7% |
+| **02** | Water / Rural *(sparse)* | 60 | 1,368.9 | 1,368.9 | **1,335.0** | **2,239.3** | 1,772.1 | 2,665.4 | 28.3% |
+| **03** | City / Farms / River | 60 | 235.8 | 161.7 | 28.8 | 1,544.4 | **19.1** | **38.2** | 91.7% |
+| **04** | Towns / Fields | 60 | 206.7 | 251.3 | 40.7 | 4,441.5 | **31.5** | **78.0** | 98.3% |
+| **05** | Mountains / Rural (2.3 km) | 60 | 516.9 | 516.9 | **485.6** | **945.3** | 508.3 | 1,224.1 | 35.0% |
+| **06\*** | **Zhuxi (100% UNSEEN)** | 60 | 753.4 | 776.1 | 550.2 | 1,593.6 | **20.6** | **667.9** | 75.0% |
+| **07\*** | **Donghuayuan (100% UNSEEN)** | 6 | 73.2 | 73.2 | **5.5** | 280.3 | **5.7** | **241.7** | 100.0% |
+| **08** | Huzhou-3A (Urban / Water) | 60 | 1,107.3 | 1,107.3 | 525.1 | 4,090.9 | **56.8** | **1,473.1** | 58.3% |
+| **09** | Huzhou-3B *(sparse/large)* | 60 | 1,472.8 | 1,472.8 | **1,456.0** | **2,232.5** | 2,111.6 | 3,700.8 | 55.0% |
+| **10** | Huailai *(flat farmland)* | 29 | 751.0 | 751.0 | 751.0 | 1,051.9 | **735.2** | **1,008.5** | 13.8% |
+| **11** | Shandan (Desert, 2.0–2.6 km) | 60 | 252.7 | 378.3 | 56.4 | 1,086.9 | **49.3** | **673.7** | 100.0% |
+| **Avg (7 Rich)** | **Regions 01,03,04,06,07,08,11** | **366** | 439.3 | 462.5 | 177.6 | 2,119.3 | **30.3** | **496.5** | **84.3%** |
+| **Avg (All 11)** | **All 11 Regions** | **575** | 653.1 | 667.9 | 479.1 | 1,936.7 | 485.4 | **1,097.7** | **65.6%** |
 
 *\*Regions 06 and 07 were 100% held out from Stage 1 training and validation.*
 
