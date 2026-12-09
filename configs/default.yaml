@@ -1,0 +1,62 @@
+# GNSS-Denied Visual Localization System — Master Configuration
+# Start with 1-2 regions and expand to ["01", "02", ..., "11"] seamlessly.
+
+project:
+  name: "AEE4904_UAV_Visual_Localization"
+  seed: 42
+
+data:
+  # Root folder containing UAV-VisLoc regions (e.g., data/UAV-VisLoc/03, ...)
+  dataset_root: "data/UAV-VisLoc"
+  regions: ["03"]                # Start with Region 03; expand to ["01".."11"]
+  sat_max_side_px: 9000          # Decimate huge 35k px GeoTIFFs to ~1.0 m/px
+  uav_max_side_px: 640           # Downscale 10 MP drone photos for fast matching
+  tile_size_px: 512              # Satellite reference tile size (~500 m at 1 m/px)
+  tile_stride_px: 256            # 50% overlap between adjacent tiles
+  uav_image_size: 224            # Input size for Stage 1 retrieval encoder
+  val_fraction: 0.15
+  test_fraction: 0.20
+
+retrieval:
+  # Default: DINOv2-Small (modern ViT). Alternative: "resnet50" (classic CNN)
+  backbone: "vit_small_patch14_dinov2.lvd142m"
+  embed_dim: 256
+  freeze_epochs: 2               # Phase 1: train projection head only
+  finetune_epochs: 8             # Phase 2: unfreeze last blocks + head
+  unfreeze_last_n_blocks: 3      # Number of top transformer/conv stages to unfreeze
+  batch_size: 32                 # Fits comfortably in 8 GB VRAM (RTX 2070)
+  lr_head: 1.0e-3
+  lr_backbone: 5.0e-5
+  weight_decay: 1.0e-4
+  temperature: 0.07              # InfoNCE contrastive loss temperature
+  top_k: 5                       # Number of candidate tiles passed to Stage 2
+  multi_angle_eval: true         # Average/max-pool 0/90/180/270 deg for heading-free retrieval
+
+matching:
+  # Supported: "sift", "orb", "lightglue"
+  default_matcher: "lightglue"
+  max_keypoints: 2048
+  ratio_threshold: 0.75          # Lowe's ratio test for SIFT/ORB
+  ransac_reproj_thresh_px: 5.0
+  min_inliers: 12                # Minimum RANSAC inliers for a valid fine match
+  check_4_rotations_for_lightglue: true   # Full 0-360 deg heading invariance
+
+temporal_filter:
+  enabled: true
+  dt_sec: 1.0                    # 1 frame step (UAV-VisLoc ~95 m/frame)
+  process_noise_accel: 25.0      # m/frame^2 acceleration uncertainty
+  meas_noise_m: 20.0             # Visual measurement std dev (meters)
+  bayesian_fusion: true          # True Bayes' Rule: P_NN(tile|img) * P_KF(tile|history)
+  visual_softmax_temp: 0.05      # Temperature for NN tile probability distribution
+  prior_uniform_floor: 0.02      # Safety floor eps so wide-area recovery still works
+  spatial_prior_weight: 0.40     # Fallback weight if bayesian_fusion=false
+  spatial_prior_sigma_m: 350.0   # Spatial prior spread (meters)
+  mahalanobis_gate: 5.5          # Reject impossible jump outliers (> 5.5 sigma)
+  max_missed_frames: 4           # After 4 missed frames, fall back to global re-localization
+
+stress_tests:
+  rotations_deg: [0, 45, 90, 180]
+  scales: [0.75, 1.0, 1.3]
+  haze_levels: [0.0, 0.25, 0.5]
+  brightness_factors: [0.6, 1.0, 1.4]
+  blur_kernels: [0, 5, 9]

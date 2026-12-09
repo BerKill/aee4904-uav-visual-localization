@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+runs/
+results/
+*.pt
+*.pth
+*.tif
+*.JPG
+*.jpg
+*.png
+!docs/**/*.png
+!docs/*.png
+AEE4904_Term_Project_Template.pptx
+.~lock.*

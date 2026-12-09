@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live GNSS-Denied UAV Visual Localization</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel2: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --red: #f43f5e;
+    --amber: #f59e0b;
+    --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; }
+  .brand .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+  }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .seg button {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .kf-btn {
+    padding: 6px 11px;
+    border: 1px solid rgba(34, 197, 94, 0.55);
+    background: rgba(34, 197, 94, 0.14);
+    color: #86efac;
+  }
+  .kf-btn.off {
+    border-color: rgba(244, 63, 94, 0.55);
+    background: rgba(244, 63, 94, 0.14);
+    color: #fda4af;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 7px 12px;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary.running { background: var(--red); }
+  .btn-outline {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+  }
+  .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 440px;
+    min-height: 0;
+  }
+  .map-wrap {
+    position: relative;
+    background: #060a14;
+    overflow: hidden;
+  }
+  #mapCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #mapCanvas:active { cursor: grabbing; }
+  .map-hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hud-btn {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(6px);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .hud-btn.active { border-color: var(--cyan); color: var(--cyan); }
+  .status-banner {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 11px;
+    color: var(--cyan);
+    display: none;
+  }
+  .status-banner.show { display: block; }
+  .legend {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 11px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .leg { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  .sidebar {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+  }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.08);
+    color: var(--text);
+  }
+  .demo-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .match-img-box {
+    width: 100%;
+    min-height: 150px;
+    background: #020617;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .match-img-box img { width: 100%; height: auto; display: block; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 8px;
+  }
+  .kpi-l { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .kpi-v { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .coords {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 11px;
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .coords div { display: flex; justify-content: space-between; }
+
+  .cand-list { display: grid; gap: 5px; font-size: 11px; }
+  .cand-row { display: grid; grid-template-columns: 82px 1fr 48px; align-items: center; gap: 8px; }
+  .bar-bg { height: 7px; background: var(--panel2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--cyan); border-radius: 999px; }
+
+  .conf-box {
+    margin-top: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 9px;
+  }
+  .conf-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .conf-bar-bg { height: 9px; background: var(--panel2); border-radius: 999px; overflow: hidden; }
+  .conf-bar-fill { height: 100%; width: 0%; transition: width 0.25s, background 0.25s; border-radius: 999px; }
+  .conf-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+  #mapCanvas.drawing { cursor: crosshair !important; }
+  .hud-btn.draw-active { border-color: var(--amber); color: #fde68a; background: rgba(245, 158, 11, 0.2); }
+  .wx-grid { display: grid; gap: 6px; font-size: 11px; }
+  .wx-row { display: grid; grid-template-columns: 76px 1fr 38px; align-items: center; gap: 8px; }
+  .wx-row input[type=range] { accent-color: var(--cyan); cursor: pointer; }
+  .wx-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 7px; }
+  .wx-btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 4px; font-size: 10px; border-radius: 6px; cursor: pointer;
+  }
+  .wx-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <h1>Live UAV Visual Localization</h1>
+        <span class="pill" id="gpuPill">LIVE GPU</span>
+      </div>
+      <div class="sub" id="modelSub">Loading model info...</div>
+    </div>
+
+    <div class="controls">
+      <select id="regionSel"></select>
+      <div class="seg" id="matcherSeg">
+        <button class="active" data-m="lightglue">DISK + LightGlue</button>
+        <button data-m="sift">SIFT</button>
+        <button data-m="orb">ORB</button>
+      </div>
+      <button class="kf-btn" id="kfBtn">Bayesian Kalman: ON</button>
+      <button class="btn-outline" id="resetBtn">Reset Flight</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="map-wrap">
+      <canvas id="mapCanvas"></canvas>
+      <div class="map-hud">
+        <select id="patternSel" class="hud-btn" style="padding:4px 8px;">
+          <option value="figure8">Path: Figure-8</option>
+          <option value="spiral">Path: Spiral</option>
+          <option value="zigzag">Path: Zig-Zag</option>
+          <option value="random">Path: Random Curve</option>
+        </select>
+        <button class="hud-btn" id="randPathBtn">🎲 Randomize Path</button>
+        <button class="hud-btn" id="drawPathBtn">✏️ Draw Custom Path</button>
+        <button class="hud-btn" id="applyDrawBtn" style="display:none;border-color:#22c55e;color:#86efac;">✓ Apply Drawn Path</button>
+        <button class="hud-btn active" id="showPlanBtn">Guide: ON</button>
+        <button class="hud-btn" id="fitBtn">Fit Map</button>
+        <button class="hud-btn" id="zIn">+</button>
+        <button class="hud-btn" id="zOut">−</button>
+      </div>
+      <div class="status-banner" id="busyBanner">Running GPU inference...</div>
+      <div class="legend">
+        <span class="leg"><span class="dot" style="background:rgba(56,189,248,0.5)"></span>Planned Curvy Path</span>
+        <span class="leg"><span class="dot" style="background:var(--cyan)"></span>Ground Truth UAV</span>
+        <span class="leg"><span class="dot" style="background:var(--green)"></span>Live Estimated Pin &amp; Trail</span>
+        <span class="leg"><span class="dot" style="background:var(--amber)"></span>Error Vector</span>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card">
+        <div class="sec-title">
+          <span>1. Input UAV Imagery (Live Inference)</span>
+          <span id="stepCount" style="color:var(--cyan)">0 frames</span>
+        </div>
+        <div class="dropzone" id="dropzone">
+          Drop any UAV photo here or <strong>click to upload</strong> (.jpg / .png)
+          <input type="file" id="fileInput" accept="image/*" style="display:none" />
+        </div>
+        <div class="demo-row">
+          <button class="btn-primary" id="autoCurvyBtn">▶ Auto-Fly Curvy Path</button>
+          <button class="btn-outline" id="stepCurvyBtn">Step Curvy Frame</button>
+          <button class="btn-outline" id="stepRealBtn" style="grid-column: span 2;">
+            Step Real UAV-VisLoc Test Frame
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>2. Live Feature Match Overlay (UAV ↔ Satellite)</span>
+          <span id="rotOut" style="color:var(--amber)">—</span>
+        </div>
+        <div class="match-img-box" id="matchBox">
+          Upload a UAV photo or click "Auto-Fly Curvy Path" to run live GPU localization!
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>3. Live Telemetry &amp; Coordinates</span>
+          <span id="kfStatusOut" style="color:#86efac">—</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-l">Error</div><div class="kpi-v" id="kErr">—</div></div>
+          <div class="kpi"><div class="kpi-l">Inliers</div><div class="kpi-v" id="kInl">—</div></div>
+          <div class="kpi"><div class="kpi-l">GPU Time</div><div class="kpi-v" id="kMs">—</div></div>
+        </div>
+        <div class="conf-box">
+          <div class="conf-head">
+            <span>LOCALIZATION CONFIDENCE</span>
+            <span id="confBadge" style="color:var(--muted)">—</span>
+          </div>
+          <div class="conf-bar-bg"><div class="conf-bar-fill" id="confBar"></div></div>
+          <div class="conf-sub">
+            <span id="cRet">Retrieval: —</span>
+            <span id="cGeo">Geometry: —</span>
+            <span id="cMot">Kalman: —</span>
+          </div>
+        </div>
+        <div class="coords">
+          <div><span style="color:var(--green)">ESTIMATED GPS:</span><span id="cPred">—</span></div>
+          <div><span style="color:var(--cyan)">TRUE GPS (DEMO):</span><span id="cTrue">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title"><span>4. Stage 1 Top-5 Bayesian Tile Probabilities</span></div>
+        <div class="cand-list" id="candList"><div style="color:var(--muted)">Waiting for first frame...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>5. Live Weather &amp; Imaging Conditions</span>
+          <span id="wxTag" style="color:var(--cyan)">Clear Day</span>
+        </div>
+        <div class="wx-grid">
+          <div class="wx-row">
+            <span>Haze / Fog</span>
+            <input type="range" id="slHaze" min="0" max="0.65" step="0.05" value="0" />
+            <span id="vHaze" style="text-align:right">0%</span>
+          </div>
+          <div class="wx-row">
+            <span>Brightness</span>
+            <input type="range" id="slBright" min="0.4" max="1.4" step="0.1" value="1.0" />
+            <span id="vBright" style="text-align:right">1.0×</span>
+          </div>
+          <div class="wx-row">
+            <span>Motion Blur</span>
+            <input type="range" id="slBlur" min="0" max="9" step="3" value="0" />
+            <span id="vBlur" style="text-align:right">0 px</span>
+          </div>
+        </div>
+        <div class="wx-presets">
+          <button class="wx-btn" data-wx="clear">☀️ Clear</button>
+          <button class="wx-btn" data-wx="fog">🌫️ Fog</button>
+          <button class="wx-btn" data-wx="dusk">🌙 Dusk</button>
+          <button class="wx-btn" data-wx="blur">💨 Blur</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  const mapCanvas = document.getElementById('mapCanvas');
+  const ctx = mapCanvas.getContext('2d');
+  const regionSel = document.getElementById('regionSel');
+  const busyBanner = document.getElementById('busyBanner');
+
+  let regionId = '03';
+  let regionInfo = null;
+  let matcher = 'lightglue';
+  let useKalman = true;
+  let showCurvyGuide = true;
+  let curvyIdx = 0;
+  let realIdx = 0;
+  let lastInput = null; // { kind: 'demo', mode, idx } or { kind: 'upload', file }
+  let autoFlying = false;
+  let busy = false;
+  let trail = [];
+  let drawMode = false;
+  let drawnPts = []; // [[px, py], ...] in basemap coordinates
+  let wxHaze = 0.0, wxBright = 1.0, wxBlur = 0;
+
+  const satImg = new Image();
+  let view = { cx: 1000, cy: 700, zoom: 0.6 };
+  let dragging = false, dragStart = null;
+
+  function setBusy(on, text = 'Running live GPU inference...') {
+    busy = on;
+    busyBanner.textContent = text;
+    busyBanner.classList.toggle('show', on);
+  }
+
+  function resize() {
+    const r = mapCanvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    mapCanvas.width = Math.max(1, Math.floor(r.width * dpr));
+    mapCanvas.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawMap();
+  }
+  window.addEventListener('resize', resize);
+
+  function fitMap() {
+    if (!regionInfo) return;
+    const r = mapCanvas.parentElement.getBoundingClientRect();
+    view.cx = regionInfo.map_width / 2;
+    view.cy = regionInfo.map_height / 2;
+    view.zoom = Math.min(r.width / regionInfo.map_width, r.height / regionInfo.map_height) * 0.94;
+    drawMap();
+  }
+
+  function w2s(wx, wy) {
+    const r = mapCanvas.parentElement.getBoundingClientRect();
+    return [(wx - view.cx) * view.zoom + r.width / 2, (wy - view.cy) * view.zoom + r.height / 2];
+  }
+
+  function s2w(sx, sy) {
+    const r = mapCanvas.parentElement.getBoundingClientRect();
+    return [(sx - r.width / 2) / view.zoom + view.cx, (sy - r.height / 2) / view.zoom + view.cy];
+  }
+
+  function drawMap() {
+    const r = mapCanvas.parentElement.getBoundingClientRect();
+    const W = r.width, H = r.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(0, 0, W, H);
+
+    if (regionInfo && satImg.complete && satImg.naturalWidth > 0) {
+      const [x0, y0] = w2s(0, 0);
+      ctx.drawImage(satImg, x0, y0, regionInfo.map_width * view.zoom, regionInfo.map_height * view.zoom);
+      ctx.fillStyle = 'rgba(6, 10, 20, 0.18)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Planned Curvy Flight Path Guide (dashed light cyan)
+    if (showCurvyGuide && regionInfo && regionInfo.curvy_path_px && regionInfo.curvy_path_px.length > 1) {
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      regionInfo.curvy_path_px.forEach((p, i) => {
+        const [x, y] = w2s(p.px, p.py);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // User click-to-draw custom waypoints preview (amber)
+    if (drawMode && drawnPts.length > 0) {
+      ctx.beginPath();
+      drawnPts.forEach(([wx, wy], i) => {
+        const [x, y] = w2s(wx, wy);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      drawnPts.forEach(([wx, wy], i) => {
+        const [x, y] = w2s(wx, wy);
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+    }
+
+    if (!trail.length) return;
+
+    // Ground truth trail (if demo)
+    const gtPts = trail.filter(t => t.gt_px != null);
+    if (gtPts.length > 1) {
+      ctx.beginPath();
+      gtPts.forEach((p, i) => {
+        const [x, y] = w2s(p.gt_px, p.gt_py);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Estimated trail (color each segment by that frame's actual Kalman mode!)
+    for (let i = 1; i < trail.length; i++) {
+      const [x0, y0] = w2s(trail[i - 1].pred_px, trail[i - 1].pred_py);
+      const [x1, y1] = w2s(trail[i].pred_px, trail[i].pred_py);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.strokeStyle = trail[i].use_kalman ? '#22c55e' : '#f43f5e';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+    }
+
+    // Current pin
+    const cur = trail[trail.length - 1];
+    const [px, py] = w2s(cur.pred_px, cur.pred_py);
+
+    if (useKalman && regionInfo) {
+      const radPx = (160.0 / regionInfo.basemap_gsd_m) * view.zoom;
+      ctx.beginPath();
+      ctx.arc(px, py, radPx, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.5)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    if (cur.gt_px != null) {
+      const [gx, gy] = w2s(cur.gt_px, cur.gt_py);
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(px, py);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+      if (cur.err_m != null) {
+        const txt = `${cur.err_m.toFixed(1)} m`;
+        const mx = (gx + px) / 2, my = (gy + py) / 2 - 14;
+        ctx.font = 'bold 11px Inter, sans-serif';
+        const tw = ctx.measureText(txt).width + 12;
+        ctx.fillStyle = 'rgba(15,23,42,0.92)';
+        ctx.fillRect(mx - tw / 2, my - 10, tw, 18);
+        ctx.strokeStyle = '#f59e0b'; ctx.strokeRect(mx - tw / 2, my - 10, tw, 18);
+        ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
+        ctx.fillText(txt, mx, my + 3);
+      }
+    }
+
+    // Estimated Crosshair
+    ctx.strokeStyle = useKalman ? '#22c55e' : '#f43f5e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(px, py, 9, 0, Math.PI * 2);
+    ctx.moveTo(px - 14, py); ctx.lineTo(px + 14, py);
+    ctx.moveTo(px, py - 14); ctx.lineTo(px, py + 14);
+    ctx.stroke();
+  }
+
+  function applyResult(data) {
+    trail = data.trail || [];
+    const c = data.current;
+    document.getElementById('stepCount').textContent = `${trail.length} frames`;
+    document.getElementById('matchBox').innerHTML = `<img src="${data.match_overlay_b64}" alt="Feature Matches" />`;
+    document.getElementById('rotOut').textContent = data.estimated_rot_deg != null ? `Est. Yaw: ${data.estimated_rot_deg}°` : 'Coarse Only';
+    document.getElementById('kErr').textContent = c.err_m != null ? `${c.err_m.toFixed(1)} m` : 'N/A (Upload)';
+    document.getElementById('kErr').style.color = c.err_m == null ? '#38bdf8' : (c.err_m < 25 ? '#22c55e' : (c.err_m < 60 ? '#f59e0b' : '#f43f5e'));
+    document.getElementById('kInl').textContent = `${c.inliers}`;
+    document.getElementById('kMs').textContent = `${c.runtime_ms.toFixed(0)} ms`;
+    document.getElementById('kfStatusOut').textContent = c.kf_status;
+
+    // Live 3-Part Confidence Gauge
+    if (c.confidence_pct != null) {
+      const col = c.conf_level === 'HIGH' ? '#22c55e' : (c.conf_level === 'MEDIUM' ? '#f59e0b' : '#f43f5e');
+      document.getElementById('confBadge').textContent = `${c.confidence_pct.toFixed(1)}% (${c.conf_level})`;
+      document.getElementById('confBadge').style.color = col;
+      const bar = document.getElementById('confBar');
+      bar.style.width = `${Math.max(2, Math.min(100, c.confidence_pct))}%`;
+      bar.style.background = col;
+      if (c.conf_breakdown) {
+        document.getElementById('cRet').textContent = `Retrieval: ${c.conf_breakdown.retrieval.toFixed(0)}%`;
+        document.getElementById('cGeo').textContent = `Geometry: ${c.conf_breakdown.geometry.toFixed(0)}%`;
+        document.getElementById('cMot').textContent = `Kalman: ${c.use_kalman ? c.conf_breakdown.kalman_motion.toFixed(0) + '%' : 'OFF (0%)'}`;
+      }
+    }
+
+    document.getElementById('cPred').textContent = `${c.pred_lat.toFixed(6)}, ${c.pred_lon.toFixed(6)}`;
+    document.getElementById('cTrue').textContent = c.gt_lat != null ? `${c.gt_lat.toFixed(6)}, ${c.gt_lon.toFixed(6)}` : 'Unknown (Custom Upload)';
+
+    const candList = document.getElementById('candList');
+    candList.innerHTML = '';
+    const maxS = Math.max(...data.top_candidates.map(x => x.score), 1e-6);
+    for (const cand of data.top_candidates) {
+      const pct = Math.max(3, Math.min(100, (cand.score / maxS) * 100));
+      const row = document.createElement('div');
+      row.className = 'cand-row';
+      row.innerHTML = `<span style="font-family:monospace">${cand.tile_id}</span>` +
+        `<div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>` +
+        `<span style="text-align:right">${(cand.score * 100).toFixed(1)}%</span>`;
+      candList.appendChild(row);
+    }
+    drawMap();
+  }
+
+  async function loadRegion(rid) {
+    autoFlying = false;
+    updateAutoBtn();
+    regionId = rid;
+    curvyIdx = 0;
+    realIdx = 0;
+    trail = [];
+    setBusy(true, `Indexing satellite tiles for Region ${rid} on GPU...`);
+    await fetch('/api/reset', { method: 'POST' });
+    const res = await fetch(`/api/region_info/${rid}`);
+    regionInfo = await res.json();
+    satImg.onload = () => { fitMap(); setBusy(false); };
+    satImg.src = `/api/basemap/${rid}?t=${Date.now()}`;
+  }
+
+  async function runDemoStep(mode, reEval = false) {
+    if (busy) return;
+    const idx = reEval && lastInput && lastInput.kind === 'demo'
+      ? lastInput.idx
+      : (mode === 'curvy' ? curvyIdx++ : realIdx++);
+    lastInput = { kind: 'demo', mode, idx };
+    setBusy(true, `${reEval ? 'Re-running' : 'Localizing'} ${mode === 'curvy' ? 'Curvy' : 'Real'} #${idx + 1} with ${matcher.toUpperCase()} (Kalman ${useKalman ? 'ON' : 'OFF'})...`);
+    try {
+      const fd = new FormData();
+      fd.append('region_id', regionId);
+      fd.append('mode', mode);
+      fd.append('frame_idx', String(idx));
+      fd.append('matcher', matcher);
+      fd.append('use_kalman', String(useKalman));
+      fd.append('re_eval', String(reEval));
+      fd.append('haze', String(wxHaze));
+      fd.append('brightness', String(wxBright));
+      fd.append('blur_kernel', String(wxBlur));
+      const res = await fetch('/api/localize_demo', { method: 'POST', body: fd });
+      const data = await res.json();
+      applyResult(data);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runUpload(file, reEval = false) {
+    if (busy || !file) return;
+    lastInput = { kind: 'upload', file };
+    setBusy(true, `${reEval ? 'Re-running' : 'Localizing'} "${file.name}" with ${matcher.toUpperCase()}...`);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('region_id', regionId);
+      fd.append('matcher', matcher);
+      fd.append('use_kalman', String(useKalman));
+      fd.append('re_eval', String(reEval));
+      fd.append('haze', String(wxHaze));
+      fd.append('brightness', String(wxBright));
+      fd.append('blur_kernel', String(wxBlur));
+      const res = await fetch('/api/localize_upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      applyResult(data);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reEvaluateCurrent() {
+    if (!lastInput || busy) return;
+    if (lastInput.kind === 'demo') {
+      await runDemoStep(lastInput.mode, true);
+    } else if (lastInput.kind === 'upload') {
+      await runUpload(lastInput.file, true);
+    }
+  }
+
+  function updateAutoBtn() {
+    const b = document.getElementById('autoCurvyBtn');
+    b.textContent = autoFlying ? '⏹ Stop Curvy Flight' : '▶ Auto-Fly Curvy Path';
+    b.classList.toggle('running', autoFlying);
+  }
+
+  async function autoFlyLoop() {
+    while (autoFlying) {
+      await runDemoStep('curvy');
+      if (!autoFlying) break;
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+
+  // Controls
+  document.getElementById('autoCurvyBtn').addEventListener('click', () => {
+    autoFlying = !autoFlying;
+    updateAutoBtn();
+    if (autoFlying) autoFlyLoop();
+  });
+  document.getElementById('stepCurvyBtn').addEventListener('click', () => runDemoStep('curvy'));
+  document.getElementById('stepRealBtn').addEventListener('click', () => runDemoStep('real'));
+
+  document.querySelectorAll('#matcherSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#matcherSeg button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      matcher = btn.dataset.m;
+      reEvaluateCurrent();
+    });
+  });
+
+  const kfBtn = document.getElementById('kfBtn');
+  kfBtn.addEventListener('click', () => {
+    useKalman = !useKalman;
+    kfBtn.classList.toggle('off', !useKalman);
+    kfBtn.textContent = `Bayesian Kalman: ${useKalman ? 'ON' : 'OFF'}`;
+    reEvaluateCurrent();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    autoFlying = false; updateAutoBtn();
+    curvyIdx = 0; realIdx = 0; lastInput = null; trail = [];
+    await fetch('/api/reset', { method: 'POST' });
+    document.getElementById('stepCount').textContent = '0 frames';
+    drawMap();
+  });
+
+  async function setTrajectory(pattern, customPts = null) {
+    autoFlying = false; updateAutoBtn();
+    curvyIdx = 0; lastInput = null; trail = [];
+    const res = await fetch('/api/set_trajectory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        region_id: regionId,
+        pattern,
+        seed: Math.floor(Math.random() * 100000),
+        custom_points_px: customPts,
+      }),
+    });
+    const data = await res.json();
+    if (regionInfo && data.curvy_path_px) {
+      regionInfo.curvy_path_px = data.curvy_path_px;
+      regionInfo.num_curvy_frames = data.num_curvy_frames;
+    }
+    document.getElementById('stepCount').textContent = `0 / ${data.num_curvy_frames} frames`;
+    drawMap();
+  }
+
+  document.getElementById('patternSel').addEventListener('change', e => setTrajectory(e.target.value));
+  document.getElementById('randPathBtn').addEventListener('click', () => {
+    document.getElementById('patternSel').value = 'random';
+    setTrajectory('random');
+  });
+
+  const drawPathBtn = document.getElementById('drawPathBtn');
+  const applyDrawBtn = document.getElementById('applyDrawBtn');
+  drawPathBtn.addEventListener('click', () => {
+    drawMode = !drawMode;
+    drawnPts = [];
+    mapCanvas.classList.toggle('drawing', drawMode);
+    drawPathBtn.classList.toggle('draw-active', drawMode);
+    drawPathBtn.textContent = drawMode ? '✕ Cancel Draw' : '✏️ Draw Custom Path';
+    applyDrawBtn.style.display = drawMode ? 'inline-block' : 'none';
+    setBusy(drawMode, 'Click 3+ points on the map to draw your custom flight path, then click "✓ Apply Drawn Path"');
+    drawMap();
+  });
+
+  applyDrawBtn.addEventListener('click', async () => {
+    if (drawnPts.length < 2) {
+      alert('Click at least 2 points on the satellite map first!');
+      return;
+    }
+    const pts = drawnPts.slice();
+    drawMode = false;
+    drawnPts = [];
+    mapCanvas.classList.remove('drawing');
+    drawPathBtn.classList.remove('draw-active');
+    drawPathBtn.textContent = '✏️ Draw Custom Path';
+    applyDrawBtn.style.display = 'none';
+    setBusy(false);
+    await setTrajectory('custom', pts);
+  });
+
+  const showPlanBtn = document.getElementById('showPlanBtn');
+  showPlanBtn.addEventListener('click', () => {
+    showCurvyGuide = !showCurvyGuide;
+    showPlanBtn.classList.toggle('active', showCurvyGuide);
+    showPlanBtn.textContent = `Guide: ${showCurvyGuide ? 'ON' : 'OFF'}`;
+    drawMap();
+  });
+  document.getElementById('fitBtn').addEventListener('click', fitMap);
+  document.getElementById('zIn').addEventListener('click', () => { view.zoom *= 1.25; drawMap(); });
+  document.getElementById('zOut').addEventListener('click', () => { view.zoom /= 1.25; drawMap(); });
+
+  // Weather & Imaging Condition Sliders
+  const slHaze = document.getElementById('slHaze');
+  const slBright = document.getElementById('slBright');
+  const slBlur = document.getElementById('slBlur');
+  function syncWxLabels() {
+    wxHaze = Number(slHaze.value);
+    wxBright = Number(slBright.value);
+    wxBlur = Number(slBlur.value);
+    document.getElementById('vHaze').textContent = `${Math.round(wxHaze * 100)}%`;
+    document.getElementById('vBright').textContent = `${wxBright.toFixed(1)}×`;
+    document.getElementById('vBlur').textContent = `${wxBlur} px`;
+    const parts = [];
+    if (wxHaze > 0) parts.push(`Fog ${Math.round(wxHaze * 100)}%`);
+    if (Math.abs(wxBright - 1.0) > 0.05) parts.push(`${wxBright < 1 ? 'Dusk' : 'Bright'} ${wxBright.toFixed(1)}×`);
+    if (wxBlur > 0) parts.push(`Blur ${wxBlur}px`);
+    document.getElementById('wxTag').textContent = parts.length ? parts.join(' · ') : 'Clear Day';
+  }
+  [slHaze, slBright, slBlur].forEach(sl => {
+    sl.addEventListener('input', syncWxLabels);
+    sl.addEventListener('change', () => { syncWxLabels(); reEvaluateCurrent(); });
+  });
+  document.querySelectorAll('.wx-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.wx;
+      if (p === 'clear') { slHaze.value = 0; slBright.value = 1.0; slBlur.value = 0; }
+      if (p === 'fog')   { slHaze.value = 0.50; slBright.value = 1.0; slBlur.value = 0; }
+      if (p === 'dusk')  { slHaze.value = 0.0; slBright.value = 0.5; slBlur.value = 0; }
+      if (p === 'blur')  { slHaze.value = 0.0; slBright.value = 1.0; slBlur.value = 9; }
+      syncWxLabels();
+      reEvaluateCurrent();
+    });
+  });
+
+  regionSel.addEventListener('change', () => loadRegion(regionSel.value));
+
+  // Drag & drop upload
+  const dz = document.getElementById('dropzone');
+  const fi = document.getElementById('fileInput');
+  dz.addEventListener('click', () => fi.click());
+  fi.addEventListener('change', e => runUpload(e.target.files[0]));
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    if (e.dataTransfer.files.length) runUpload(e.dataTransfer.files[0]);
+  });
+
+  // Map pan & zoom
+  mapCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    view.zoom = Math.max(0.2, Math.min(8, view.zoom * (e.deltaY < 0 ? 1.18 : 1 / 1.18)));
+    drawMap();
+  }, { passive: false });
+  mapCanvas.addEventListener('mousedown', e => {
+    if (drawMode) {
+      const r = mapCanvas.getBoundingClientRect();
+      const [wx, wy] = s2w(e.clientX - r.left, e.clientY - r.top);
+      drawnPts.push([wx, wy]);
+      drawMap();
+      return;
+    }
+    dragging = true;
+    dragStart = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy };
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging || !dragStart) return;
+    view.cx = dragStart.cx - (e.clientX - dragStart.x) / view.zoom;
+    view.cy = dragStart.cy - (e.clientY - dragStart.y) / view.zoom;
+    drawMap();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  // Init
+  async function init() {
+    resize();
+    const res = await fetch('/api/regions');
+    const info = await res.json();
+    document.getElementById('gpuPill').textContent = `LIVE ${info.gpu_name}`;
+    document.getElementById('modelSub').textContent = `Model: ${info.model} • Bayesian NN + Kalman Fusion`;
+    for (const r of info.regions) {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = `Region ${r.id} — ${r.name}`;
+      if (r.id === '03') opt.selected = true;
+      regionSel.appendChild(opt);
+    }
+    regionId = regionSel.value || info.regions[0].id;
+    await loadRegion(regionId);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
