@@ -70,7 +70,16 @@ def _find_dataset_root() -> Path:
     ):
         if candidate.exists():
             return candidate
-    raise FileNotFoundError("No dataset directory found under data/.")
+    # Zero-setup fallback: auto-generate lightweight synthetic smoke dataset so
+    # teammates can run `python app.py` immediately after `git clone`!
+    import subprocess
+    smoke_dir = ROOT / "data" / "smoke_dataset"
+    print("[INFO] No dataset found under data/. Auto-generating synthetic smoke dataset for instant demo...")
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "00_make_smoke_data.py"), "--out", str(smoke_dir), "--frames", "60"],
+        check=True,
+    )
+    return smoke_dir
 
 
 def _encode_rgb_b64(img_rgb: np.ndarray, quality: int = 84) -> str:

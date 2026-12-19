@@ -257,8 +257,8 @@ To make the localization pipeline transparent and actionable for a UAV mission o
 
 ### 8.1 Failure-Mode Analysis
 Our transparent 11-region benchmark exposes **where and why visual geo-localization fails**:
-- **Feature-Sparse Water & Repetitive Farmland (`Regions 02, 09, 10`):** In Region 02 (Changjiang-23, open river/water, `1,511.6 m` median), Region 09 (Huzhou-3B, large homogeneous map, `1,491.1 m` median), and Region 10 (Huailai, flat low-texture farmland, `771.7 m` median, `13.8%` FMR), distinct geometric landmarks are absent. Stage 1 retrieves visually similar distant tiles, and when the Kalman Filter initializes on a false-positive coarse match, its spatial prior can temporarily reinforce the wrong neighborhood until `4` consecutive missed frames trigger global reset.
-- **High-Altitude Mountain Relief (`Region 05`, `2,307–2,319 m`):** Steep mountain relief introduces perspective parallax that deviates from a pure planar 2D similarity transform (`293.4 m` median, `31.7%` FMR).
+- **Feature-Sparse Water & Repetitive Farmland (`Regions 02, 09, 10`):** In Region 02 (Changjiang-23, open river/water, `1,772.1 m` median), Region 09 (Huzhou-3B, large homogeneous map, `2,111.6 m` median), and Region 10 (Huailai, flat low-texture farmland, `735.2 m` median, `13.8%` FMR), distinct geometric landmarks are absent. Stage 1 retrieves visually similar distant tiles, and when the Kalman Filter initializes on a false-positive coarse match, its spatial prior can temporarily reinforce the wrong neighborhood until `8` consecutive missed frames trigger global reset.
+- **High-Altitude Mountain Relief (`Region 05`, `2,307–2,319 m`):** Steep mountain relief introduces perspective parallax that deviates from a pure planar 2D similarity transform (`508.3 m` median, `35.0%` FMR).
 - **Compute Latency:** Testing 4 cardinal rotations across up to 5 candidate tiles with DISK+LightGlue averages `0.71–2.70 s/frame` on an RTX 2070 (`~0.4–1.4 Hz`), whereas ORB runs at `265–350 ms/frame` (`~3–4 Hz`).
 
 ### 8.2 Future Work

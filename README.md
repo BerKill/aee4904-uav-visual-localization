@@ -81,11 +81,25 @@ pip install -r requirements.txt
 pytest -v tests/test_pipeline.py
 ```
 
-### 3. Run the Live Browser App (on GPU)
+### 3. Run the Live Browser App (Works Immediately After `git clone`!)
+The trained multi-region **DINOv2-Small** weights (`runs/full11_dinov2/best.pt`) are included in the repository.
 ```bash
 python app.py
 # Open http://127.0.0.1:8000 in your browser
 ```
+- **No dataset downloaded yet?** `app.py` automatically generates a lightweight demo region (`data/smoke_dataset`) on first launch so the web app works out of the box.
+- **Want real drone + satellite imagery (`UAV-VisLoc`)?**
+  - **Quick 1-region download (`Region 03`, 2.04 GB):**
+    ```bash
+    pip install gdown
+    gdown 16tY7tPZiNIoyAhknvyXnp0jAfccIcHtL -O data/uav_visloc_region03.zip
+    unzip -q data/uav_visloc_region03.zip -d data/UAV-VisLoc
+    ```
+  - **Full 11-region download (`16.4 GB`, HuggingFace mirror):**
+    ```bash
+    mkdir -p data && curl -L -C - "https://huggingface.co/datasets/haiduonghuynhle/UAV_VisLoc_dataset/resolve/main/UAV_VisLoc_dataset.zip" -o data/UAV_VisLoc_dataset.zip
+    unzip -q data/UAV_VisLoc_dataset.zip -d data/UAV-VisLoc_full
+    ```
 
 ### 4. Re-Run Training, 11-Region Evaluation & Dashboards
 Download `UAV-VisLoc` from [IntelliSensing/UAV-VisLoc](https://github.com/IntelliSensing/UAV-VisLoc) into `data/UAV-VisLoc/`, then run:

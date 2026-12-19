@@ -2,9 +2,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/
-runs/
+runs/*
+!runs/full11_dinov2/
+runs/full11_dinov2/*
+!runs/full11_dinov2/best.pt
+!runs/full11_dinov2/history.json
 results/
 *.pt
+!runs/full11_dinov2/best.pt
 *.pth
 *.tif
 *.JPG

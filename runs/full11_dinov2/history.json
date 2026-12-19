@@ -1,0 +1,83 @@
+{
+  "backbone": "vit_small_patch14_dinov2.lvd142m",
+  "zero_shot": {
+    "recall@1": 0.07284079084287201,
+    "recall@5": 0.20395421436004163,
+    "recall@10": 0.2861602497398543,
+    "coarse_median_err_m": 1013.7672405872963
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "phase": "phase1_frozen_head",
+      "train_loss": 1.535460210585779,
+      "recall@1": 0.09053069719042664,
+      "recall@5": 0.2601456815816857,
+      "recall@10": 0.36524453694068676,
+      "coarse_median_err_m": 818.2467075609725
+    },
+    {
+      "epoch": 2,
+      "phase": "phase1_frozen_head",
+      "train_loss": 0.9522925827854364,
+      "recall@1": 0.08844953173777315,
+      "recall@5": 0.2778355879292404,
+      "recall@10": 0.38189386056191466,
+      "coarse_median_err_m": 811.0358474681863
+    },
+    {
+      "epoch": 3,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.7076867444570675,
+      "recall@1": 0.1529656607700312,
+      "recall@5": 0.3995837669094693,
+      "recall@10": 0.5026014568158168,
+      "coarse_median_err_m": 631.1009195850627
+    },
+    {
+      "epoch": 4,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.34484594159348064,
+      "recall@1": 0.17585848074921956,
+      "recall@5": 0.46826222684703434,
+      "recall@10": 0.5733610822060354,
+      "coarse_median_err_m": 502.2075626944381
+    },
+    {
+      "epoch": 5,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.2568247528501259,
+      "recall@1": 0.21123829344432882,
+      "recall@5": 0.48074921956295524,
+      "recall@10": 0.6004162330905307,
+      "coarse_median_err_m": 390.8201872762689
+    },
+    {
+      "epoch": 6,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.20560926533946694,
+      "recall@1": 0.2008324661810614,
+      "recall@5": 0.4505723204994797,
+      "recall@10": 0.5681581685744017,
+      "coarse_median_err_m": 393.87971411898184
+    },
+    {
+      "epoch": 7,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.17608307740947074,
+      "recall@1": 0.2008324661810614,
+      "recall@5": 0.45369406867845996,
+      "recall@10": 0.5910509885535901,
+      "coarse_median_err_m": 421.94980458744186
+    },
+    {
+      "epoch": 8,
+      "phase": "phase2_finetune_top_blocks",
+      "train_loss": 0.1635416336646376,
+      "recall@1": 0.20187304890738814,
+      "recall@5": 0.4630593132154006,
+      "recall@10": 0.5941727367325702,
+      "coarse_median_err_m": 443.93332425967236
+    }
+  ]
+}
